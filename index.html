@@ -217,6 +217,50 @@
   .bd-val { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .bd-track { height: 8px; background: #eef0f2; border-radius: 6px; overflow: hidden; }
   .bd-fill { height: 100%; border-radius: 6px; }
+  .bd-sub { font-size: 12px; color: var(--muted); margin: -4px 0 10px; }
+  .bd-row { cursor: pointer; padding: 7px 8px; margin: 0 -8px 4px; border-radius: 8px; transition: background .15s; }
+  .bd-row:hover { background: #f3f6fb; }
+  .bd-row:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .bd-name .bd-go { color: var(--muted); font-size: 12px; opacity: 0; transition: opacity .15s; }
+  .bd-row:hover .bd-go { opacity: 1; }
+
+  /* 资产账户 */
+  .asset-total { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(135deg, #ecfdf5, #f0f9ff); }
+  .asset-total .at-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .asset-total .at-value { font-size: 26px; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; }
+  .asset-total .at-sub { font-size: 12px; color: var(--muted); }
+  #assetTableWrap { overflow-x: auto; }
+  .asset-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .asset-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); background: #f9fafb; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  .asset-table th:nth-child(1) { width: 28%; }
+  .asset-table th:nth-child(2) { width: 22%; }
+  .asset-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .asset-table th.num, .asset-table td.num { text-align: right; }
+  .asset-table th.op, .asset-table td.op { width: 44px; text-align: center; }
+  .asset-table td.num input { text-align: right; font-variant-numeric: tabular-nums; }
+  .asset-table .asset-empty { padding: 18px 10px; color: var(--muted); font-size: 13px; text-align: center; }
+  .icon-btn { border: none; background: transparent; color: var(--muted); font-size: 15px; cursor: pointer; padding: 4px 6px; border-radius: 6px; line-height: 1; }
+  .icon-btn:hover { background: #fee2e2; color: var(--expense); }
+  .asset-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .asset-hint { font-size: 12px; color: var(--muted); }
+  .asset-hint code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+
+  /* 大项明细弹窗 */
+  .modal.detail-modal { max-width: 780px; }
+  .detail-table-wrap { max-height: 52vh; overflow: auto; margin-bottom: 14px; border: 1px solid var(--border); border-radius: 10px; }
+  .detail-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .detail-table th { position: sticky; top: 0; z-index: 1; text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); background: #f9fafb; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  .detail-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .detail-table tr:last-child td { border-bottom: none; }
+  .detail-table .c-month { width: 78px; }
+  .detail-table .c-amt { width: 120px; text-align: right; }
+  .detail-table td.c-amt { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .detail-table td.c-month { color: var(--muted); white-space: nowrap; }
+  .detail-table td.c-sub { font-weight: 600; }
+  .detail-table td.c-note { color: var(--muted); max-width: 260px; }
+  .detail-table .c-note { width: auto; }
+  .modal.detail-modal .actions { flex-direction: row; justify-content: flex-end; margin-top: 4px; }
+  .modal.detail-modal .actions .btn { width: auto; padding: 7px 18px; }
 
   /* 年度对比 */
   .compare-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 22px; }
@@ -385,6 +429,14 @@
     .bar-line .bar-val { width: 78px; font-size: 11px; }
     .toolbar { gap: 8px; }
     .menu-panel { min-width: 180px; }
+    .nav-tabs button { padding: 7px 8px; font-size: 12px; }
+    .asset-total .at-value { font-size: 22px; }
+    .asset-table { font-size: 13px; }
+    .asset-table th:nth-child(1) { width: 32%; }
+    .asset-table th:nth-child(3) { width: 26%; }
+    .asset-table th, .asset-table td { padding: 6px; }
+    .detail-table { min-width: 460px; }
+    .modal.detail-modal { padding: 16px; }
   }
 
   /* 深色模式（由右上角「主题」切换；默认跟随系统） */
@@ -427,6 +479,14 @@
   :root[data-theme="dark"] .month-nav button:hover { background: #22304a; }
   :root[data-theme="dark"] .theme-panel .seg { background: #0b1220; }
   :root[data-theme="dark"] .menu-panel { box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  :root[data-theme="dark"] .bd-row:hover { background: #1b2740; }
+  :root[data-theme="dark"] .bd-track { background: #172033; }
+  :root[data-theme="dark"] .asset-total { background: linear-gradient(135deg, #12281f, #10202f); border-color: #1f3a4f; }
+  :root[data-theme="dark"] .asset-total .at-value { color: #34d399; }
+  :root[data-theme="dark"] .asset-table th { background: #172033; }
+  :root[data-theme="dark"] .icon-btn:hover { background: #3f1d1d; color: #f87171; }
+  :root[data-theme="dark"] .asset-hint code { background: #172033; }
+  :root[data-theme="dark"] .detail-table th { background: #172033; }
 </style>
 </head>
 <body>
@@ -438,6 +498,7 @@
         <button data-tab="records" class="active">月度记录</button>
         <button data-tab="categories">分类管理</button>
         <button data-tab="year">年度汇总</button>
+        <button data-tab="assets">资产账户</button>
         <button data-tab="compare">年度对比</button>
       </nav>
       <div class="sync-status" id="syncStatus" title="点击配置同步 Token">本地</div>
@@ -635,6 +696,20 @@
       <div class="compare-chart" id="compareChart"></div>
     </div>
   </section>
+
+  <!-- 资产账户（当前实际余额） -->
+  <section id="tab-assets" style="display:none">
+    <div class="card">
+      <h2><span class="dot" style="background:#10b981"></span>资产账户</h2>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:16px">把当前余额拆成几个账户分别记（理财账户、银行卡、微信、支付宝……），下面的合计就是「当前实际余额」。改完自动保存。</p>
+      <div class="asset-total" id="assetTotal"></div>
+      <div id="assetTableWrap"></div>
+      <div class="asset-actions">
+        <button class="btn btn-ghost btn-sm" id="btnAddAccount">＋ 添加账户</button>
+        <span class="asset-hint">账户名称和余额都可以直接改；余额支持算式，比如 <code>=12000+3500</code>。</span>
+      </div>
+    </div>
+  </section>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -648,6 +723,20 @@
     <h3 id="modalTitle"></h3>
     <p id="modalText"></p>
     <div class="actions" id="modalActions"></div>
+  </div>
+</div>
+
+<div class="modal-mask" id="detailMask">
+  <div class="modal detail-modal">
+    <h3 id="detailTitle"></h3>
+    <p id="detailSummary"></p>
+    <div class="detail-table-wrap">
+      <table class="detail-table">
+        <thead><tr><th class="c-month">月份</th><th class="c-sub">小项</th><th class="c-amt">金额</th><th class="c-note">备注</th></tr></thead>
+        <tbody id="detailBody"></tbody>
+      </table>
+    </div>
+    <div class="actions"><button class="btn btn-ghost" id="detailClose">关闭</button></div>
   </div>
 </div>
 
@@ -667,6 +756,12 @@
     income: ['工资', '奖金', '理财', '兼职', '其他收入'],
     expense: ['餐饮', '交通', '购物', '居住', '娱乐', '医疗', '教育', '其他支出']
   };
+  // 资产账户占位（老数据没有账户列表时自动补这一组，金额留空由用户填）
+  const DEFAULT_ACCOUNTS = [
+    { id: 'acc-savings', name: '理财账户', amount: '', note: '' },
+    { id: 'acc-bank', name: '银行卡', amount: '', note: '' },
+    { id: 'acc-wechat', name: '微信', amount: '', note: '' }
+  ];
   const DEVICE_KEY = 'ledger_device_id';
   const DEVICE_ID = (function () {
     try {
@@ -761,6 +856,8 @@
     renderSummary();
     renderYear();
     renderCompare();
+    if (typeof renderAssets === 'function') renderAssets();
+    if (lastDetail && detailShown()) openCategoryDetail(lastDetail.type, lastDetail.cat);
     toast(privacyOn ? '已隐藏汇总数字' : '已显示汇总数字');
   }
 
@@ -781,6 +878,10 @@
     if (!Array.isArray(obj.categories.expense)) obj.categories.expense = JSON.parse(JSON.stringify(SEED.categories.expense));
     obj.months = (obj.months && typeof obj.months === 'object') ? obj.months : {};
     obj.deletedMonths = (obj.deletedMonths && typeof obj.deletedMonths === 'object') ? obj.deletedMonths : {};
+    if (!Array.isArray(obj.accounts)) {
+      // 老数据没有账户列表：给一组常见账户占位（金额留空，填了就有合计）
+      obj.accounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+    }
     obj.updatedAt = typeof obj.updatedAt === 'number' ? obj.updatedAt : 0;
     obj.deviceId = obj.deviceId || DEVICE_ID;
     obj.seedApplied = true;
@@ -948,6 +1049,23 @@
       }
     }
   }
+  // 账户列表是否被用户真正填过（有余额/备注，或改过名字），决定合并时听谁的
+  function accountsHaveData(list) {
+    return (Array.isArray(list) ? list : []).some(a => a && (
+      String(a.amount == null ? '' : a.amount).trim() !== '' ||
+      String(a.note == null ? '' : a.note).trim() !== '' ||
+      (a.name && DEFAULT_ACCOUNTS.every(d => d.name !== a.name))
+    ));
+  }
+  // 本地没填过就优先用远端，避免「占位账户」把云端真实余额覆盖掉
+  function preferredAccounts(localList, remoteList) {
+    const local = Array.isArray(localList) ? localList : [];
+    const remote = Array.isArray(remoteList) ? remoteList : [];
+    if (accountsHaveData(local)) return local;
+    if (accountsHaveData(remote)) return JSON.parse(JSON.stringify(remote));
+    return local.length ? local : JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+  }
+
   // 合并策略：月份取并集，同一月份以本地为准；分类取并集
   function mergeStates(remote, local) {
     const out = JSON.parse(JSON.stringify(local));
@@ -958,6 +1076,7 @@
     const rCats = (remote && remote.categories) || {};
     if (rCats.income) out.categories.income = unionCats(out.categories.income, rCats.income);
     if (rCats.expense) out.categories.expense = unionCats(out.categories.expense, rCats.expense);
+    out.accounts = preferredAccounts(out.accounts, remote && remote.accounts);
     out.updatedAt = Math.max(out.updatedAt || 0, (remote && remote.updatedAt) || 0, Date.now());
     return out;
   }
@@ -973,6 +1092,8 @@
         const localHasData = Object.keys(state.months || {}).length > 0;
         if (localHasData && localUpdated > remoteUpdated && remoteUpdated > 0) {
           // 本地有比云端更新的离线修改 → 保留本地上传，别让云端覆盖掉
+          // 但账户列表本地若是空的占位，就借用云端的真实余额，避免把云端账户冲掉
+          state.accounts = preferredAccounts(state.accounts, rc.accounts);
           ghSha = remote.sha;
           ghSyncReady = true;
           ghSha = await ghPutFile(state, ghSha);
@@ -1475,7 +1596,7 @@
     const expTotal = exp.reduce((s, x) => s + x.total, 0);
     const incTotal = inc.reduce((s, x) => s + x.total, 0);
 
-    function block(title, arr, total) {
+    function block(title, arr, total, type) {
       if (arr.length === 0 || total === 0) {
         return `<div class="bd-block"><h3>${title}</h3><div class="empty" style="padding:6px 0">暂无数据</div></div>`;
       }
@@ -1485,24 +1606,163 @@
         const width = Math.abs(x.total) / maxAbs * 100;
         const color = x.total < 0 ? '#9ca3af' : palette[i % palette.length];
         return `
-          <div class="bd-row">
+          <div class="bd-row" role="button" tabindex="0" data-type="${type}" data-cat="${esc(x.name)}" title="查看 ${viewYear} 年「${esc(x.name)}」的全部明细">
             <div class="bd-head">
-              <span class="bd-name"><span class="bd-dot" style="background:${color}"></span>${esc(x.name)}</span>
+              <span class="bd-name"><span class="bd-dot" style="background:${color}"></span>${esc(x.name)}<span class="bd-go">›</span></span>
               <span class="bd-val">${privacyOn ? MASK_EYE : fmt(x.total) + ' · ' + pct.toFixed(1) + '%'}</span>
             </div>
             <div class="bd-track"><div class="bd-fill" style="width:${width.toFixed(1)}%;background:${color}"></div></div>
           </div>`;
       }).join('');
-      return `<div class="bd-block"><h3>${title}</h3>${rows}</div>`;
+      return `<div class="bd-block"><h3>${title}</h3><div class="bd-sub">点击任意一行，看该大项全年每一笔明细</div>${rows}</div>`;
     }
 
-    $('#yearBreakdown').innerHTML = `<div class="bd-grid">${block('支出大项占比', exp, expTotal)}${block('收入大项占比', inc, incTotal)}</div>`;
+    $('#yearBreakdown').innerHTML = `<div class="bd-grid">${block('支出大项占比', exp, expTotal, 'expense')}${block('收入大项占比', inc, incTotal, 'income')}</div>`;
+  }
+
+  // ---------- 大项明细弹窗 ----------
+  let lastDetail = null; // 记住当前打开的明细，隐私开关切换时按新状态重绘
+
+  function detailShown() {
+    const m = $('#detailMask');
+    return !!(m && m.classList && m.classList.contains('show'));
+  }
+
+  function rowsForCategory(y, type, cat) {
+    const out = [];
+    for (let m = 1; m <= 12; m++) {
+      const md = state.months[ymKey(y, m)];
+      if (!md) continue;
+      (md[type] || []).forEach(r => {
+        const amt = num(r.amount);
+        const name = (r.category || '').trim() || '未分类';
+        if (name !== cat || amt === 0) return;
+        out.push({ m, sub: r.sub || '', amount: amt, note: r.note || '' });
+      });
+    }
+    return out;
+  }
+
+  function openCategoryDetail(type, cat) {
+    lastDetail = { type, cat };
+    const list = rowsForCategory(viewYear, type, cat);
+    const total = list.reduce((s, x) => s + x.amount, 0);
+    const typeLabel = type === 'income' ? '收入' : '支出';
+    const colorVar = type === 'income' ? 'income' : 'expense';
+    $('#detailTitle').textContent = `${viewYear} 年 · ${typeLabel} · ${cat}`;
+    $('#detailSummary').innerHTML = list.length
+      ? `共 <strong>${list.length}</strong> 笔 · 合计 <strong style="color:var(--${colorVar})">${pm(total)}</strong> · 月均 ${pm(total / 12)}`
+      : '这一年没有该大项的明细';
+    $('#detailBody').innerHTML = list.length
+      ? list.map(x => `
+        <tr>
+          <td class="c-month">${x.m} 月</td>
+          <td class="c-sub">${esc(x.sub || '—')}</td>
+          <td class="c-amt" style="color:var(--${colorVar})">${pm(x.amount)}</td>
+          <td class="c-note">${esc(x.note || '')}</td>
+        </tr>`).join('')
+      : `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px">没有明细</td></tr>`;
+    const mask = $('#detailMask');
+    if (mask) mask.classList.add('show');
+  }
+
+  function closeCategoryDetail() {
+    lastDetail = null;
+    const mask = $('#detailMask');
+    if (mask) mask.classList.remove('show');
+  }
+
+  // ---------- 资产账户（当前实际余额） ----------
+  function accountTotal() {
+    return (state.accounts || []).reduce((s, a) => s + num(a.amount), 0);
+  }
+
+  function renderAssetTotal() {
+    const host = $('#assetTotal');
+    if (!host) return;
+    const list = state.accounts || [];
+    host.innerHTML = `<span class="at-label">当前实际余额</span>
+      <span class="at-value" id="assetTotalValue">${pm(accountTotal())}</span>
+      <span class="at-sub">共 ${list.length} 个账户</span>`;
+  }
+
+  function renderAssets() {
+    renderAssetTotal();
+    const host = $('#assetTableWrap');
+    if (!host) return;
+    const list = state.accounts || [];
+    if (list.length === 0) {
+      host.innerHTML = `<div class="asset-empty">还没有账户，点下面的「添加账户」加一个。</div>`;
+      return;
+    }
+    host.innerHTML = `<table class="asset-table">
+      <thead><tr><th>账户</th><th class="num">余额</th><th>备注</th><th class="op"></th></tr></thead>
+      <tbody>${list.map((a, i) => `
+        <tr data-idx="${i}">
+          <td><input data-field="name" value="${esc(a.name)}" placeholder="如：理财账户" aria-label="账户名称"></td>
+          <td class="num"><div class="bal-field"><input data-field="amount" value="${esc(a.amount)}" placeholder="0.00" inputmode="decimal" aria-label="账户余额"></div></td>
+          <td><input data-field="note" value="${esc(a.note)}" placeholder="可选" aria-label="备注"></td>
+          <td class="op"><button class="icon-btn" data-del="${i}" title="删除这个账户" aria-label="删除账户">✕</button></td>
+        </tr>`).join('')}</tbody></table>`;
+  }
+
+  function updateAccountField(idx, field, value) {
+    const acc = (state.accounts || [])[idx];
+    if (!acc) return;
+    markUndo();
+    acc[field] = value;
+    save();
+    renderAssetTotal();
+  }
+
+  // 余额输入框里的算式（=12000+3500）离开时折算成数字
+  function commitAccountAmount(idx, inp) {
+    const v = String(inp.value || '').trim();
+    if (!v || v.charAt(0) !== '=') return;
+    const n = evalExpr(v);
+    if (!isFinite(n)) return;
+    const acc = (state.accounts || [])[idx];
+    if (!acc) return;
+    markUndo();
+    acc.amount = String(n);
+    inp.value = String(n);
+    save();
+    renderAssetTotal();
+  }
+
+  function addAccount() {
+    if (!Array.isArray(state.accounts)) state.accounts = [];
+    const id = 'acc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    state.accounts.push({ id, name: '', amount: '', note: '' });
+    markUndo(true);
+    save();
+    renderAssets();
+    const host = $('#assetTableWrap');
+    const input = host && host.querySelector ? host.querySelector('tr[data-idx="' + (state.accounts.length - 1) + '"] input') : null;
+    if (input && input.focus) input.focus();
+  }
+
+  function deleteAccount(idx) {
+    const acc = (state.accounts || [])[idx];
+    if (!acc) return;
+    askChoice('删除账户', `确定删除「${acc.name || '未命名账户'}」吗？\n只删这个账户，不影响收支记录。`, [
+      { label: '删除', value: true, danger: true },
+      { label: '取消', value: null }
+    ]).then(ok => {
+      if (!ok) return;
+      state.accounts.splice(idx, 1);
+      markUndo(true);
+      save();
+      renderAssets();
+      toast('已删除账户');
+    });
   }
 
   function renderAll() {
     renderRecords();
     renderYear();
     renderCompare();
+    renderAssets();
   }
 
   // ---------- 年度对比 ----------
@@ -1607,9 +1867,11 @@
     $('#tab-records').style.display = tab === 'records' ? 'block' : 'none';
     $('#tab-categories').style.display = tab === 'categories' ? 'block' : 'none';
     $('#tab-year').style.display = tab === 'year' ? 'block' : 'none';
+    $('#tab-assets').style.display = tab === 'assets' ? 'block' : 'none';
     $('#tab-compare').style.display = tab === 'compare' ? 'block' : 'none';
     if (tab === 'categories') renderCategories();
     if (tab === 'year') renderYear();
+    if (tab === 'assets') renderAssets();
     if (tab === 'compare') renderCompare();
     if (tab === 'records') renderRecords();
   }
@@ -1857,6 +2119,7 @@
         undo();
       } else if (e.key === 'Escape') {
         closeMenu();
+        if ($('#detailMask')) closeCategoryDetail();
       }
     });
 
@@ -1891,6 +2154,53 @@
       viewMonth = Number(card.dataset.month);
       switchTab('records');
     });
+
+    // 点击大项占比的某一行 → 该大项全年明细弹窗
+    const bd = $('#yearBreakdown');
+    if (bd) {
+      const openFromRow = (row) => {
+        if (!row || !row.dataset) return;
+        if (row.dataset.type && row.dataset.cat) openCategoryDetail(row.dataset.type, row.dataset.cat);
+      };
+      bd.addEventListener('click', (e) => openFromRow(e.target.closest('.bd-row')));
+      bd.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          const row = e.target.closest && e.target.closest('.bd-row');
+          if (row) { e.preventDefault(); openFromRow(row); }
+        }
+      });
+    }
+    if ($('#detailMask')) {
+      $('#detailMask').addEventListener('click', (e) => {
+        if (e.target === $('#detailMask')) closeCategoryDetail();
+      });
+    }
+    if ($('#detailClose')) $('#detailClose').addEventListener('click', closeCategoryDetail);
+
+    // 资产账户：行内编辑 / 删除 / 添加
+    const assetWrap = $('#assetTableWrap');
+    if (assetWrap) {
+      assetWrap.addEventListener('input', (e) => {
+        const inp = e.target;
+        if (!inp.dataset || !inp.dataset.field) return;
+        const tr = inp.closest('tr');
+        if (!tr) return;
+        updateAccountField(Number(tr.dataset.idx), inp.dataset.field, inp.value);
+      });
+      assetWrap.addEventListener('focusout', (e) => {
+        const inp = e.target;
+        if (!inp.dataset || inp.dataset.field !== 'amount') return;
+        const tr = inp.closest('tr');
+        if (!tr) return;
+        commitAccountAmount(Number(tr.dataset.idx), inp);
+      });
+      assetWrap.addEventListener('click', (e) => {
+        const del = e.target.closest('[data-del]');
+        if (!del) return;
+        deleteAccount(Number(del.dataset.del));
+      });
+    }
+    if ($('#btnAddAccount')) $('#btnAddAccount').addEventListener('click', addAccount);
 
     // 两个模块的行内编辑（事件委托，输入时不重建表格）
     [['#incomeBody', 'income'], ['#expenseBody', 'expense']].forEach(([sel, type]) => {
