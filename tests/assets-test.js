@@ -1,6 +1,6 @@
-// 资产账户（按月记录各账户余额）+ 大项明细弹窗 测试
-// 覆盖：默认账户、当月合计、按月隔离、翻月、较上月变化、沿用上月、
-//       算式折算、添加账户、老数据迁移、隐私打码、写入实际余额、大项下钻弹窗
+// 资产账户（内嵌在月度记录页、按月记录各账户余额）+ 大项明细弹窗 测试
+// 覆盖：默认账户、当月合计、实际余额自动汇总、按月隔离、较上月变化、沿用上月、
+//       算式折算、添加账户、老数据迁移、隐私打码、计划余额默认值、大项下钻弹窗
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
@@ -64,7 +64,7 @@ function runCase(opts) {
     get length() { return store.size; },
     key: (i) => [...store.keys()][i] || null
   };
-  const navBtns = ['records', 'categories', 'year', 'assets', 'compare'].map(tab => {
+  const navBtns = ['records', 'categories', 'year', 'compare'].map(tab => {
     const b = makeEl('.nav-tabs button[data-tab=' + tab + ']');
     b.dataset = { tab };
     return b;
@@ -124,10 +124,10 @@ function runCase(opts) {
       return inp;
     },
     addAccount() { click('#btnAddAccount'); },
-    prevMonth() { click('#assetPrev'); },
-    nextMonth() { click('#assetNext'); },
+    // 资产账户跟着月度记录的月份走
+    prevMonth() { click('#prevMonth'); },
+    nextMonth() { click('#nextMonth'); },
     carryPrev() { click('#btnCarryPrev'); },
-    applyActual() { click('#btnApplyActual'); },
     // 大项占比：模拟点击某一行
     clickBreakdown(type, cat) {
       const row = makeEl('div');
@@ -152,22 +152,26 @@ function countAccounts(table) {
   return (table.match(/data-idx="/g) || []).length;
 }
 
-check('默认三个账户（理财账户 / 银行卡 / 微信），当月合计 ¥0.00、较上月 —', () => {
+check('默认三个账户（理财账户 / 银行卡 / 微信），本月合计 ¥0.00、较上月 —', () => {
   const r = runCase();
-  const total = r.html('#assetTotal');
-  assert(total.indexOf('实际余额') >= 0, '缺合计标题：' + total);
+  const total = r.text('#assetMonthTotal');
   assert(total.indexOf('¥0.00') >= 0, '合计不是 ¥0.00：' + total);
-  assert(total.indexOf('共 3 个账户') >= 0, '账户数不对：' + total);
+  const hint = r.html('#assetDeltaHint');
+  assert(hint.indexOf('共 3 个账户') >= 0, '账户数不对：' + hint);
+  assert(hint.indexOf('较上月') >= 0, '缺较上月：' + hint);
   const table = r.html('#assetTableWrap');
   ['理财账户', '银行卡', '微信'].forEach(n => assert(table.indexOf(n) >= 0, '缺少账户 ' + n));
   assert(countAccounts(table) === 3, '账户行数=' + countAccounts(table));
+  const label = r.text('#assetMonthLabel');
+  assert(label.indexOf('年') >= 0 && label.indexOf('月') >= 0, '月份标签不对：' + label);
   return '3 个账户';
 });
 
-check('当月填余额 → 合计更新、写进 accountMonths[当月]、账户定义里没有 amount', () => {
+check('当月填余额 → 合计更新、实际余额同步、写进 accountMonths[当月]', () => {
   const r = runCase();
   r.inputAccount(0, 'amount', '12000');
-  assert(r.html('#assetTotal').indexOf('¥12,000.00') >= 0, '合计未更新：' + r.html('#assetTotal'));
+  assert(r.text('#assetMonthTotal').indexOf('¥12,000.00') >= 0, '合计未更新：' + r.text('#assetMonthTotal'));
+  assert(r.text('#sumActual').indexOf('¥12,000.00') >= 0, '实际余额未跟着变：' + r.text('#sumActual'));
   const st = r.savedState();
   assert(st && st.accountMonths && st.accountMonths[curYm], '缺 accountMonths[' + curYm + ']');
   assert(st.accountMonths[curYm]['acc-savings'] === '12000', '当月存储值=' + JSON.stringify(st.accountMonths[curYm]));
@@ -180,7 +184,8 @@ check('多个账户相加 = 当月实际余额', () => {
   r.inputAccount(0, 'amount', '12000');
   r.inputAccount(1, 'amount', '3500.5');
   r.inputAccount(2, 'amount', '286.25');
-  assert(r.html('#assetTotal').indexOf('¥15,786.75') >= 0, '合计错误：' + r.html('#assetTotal'));
+  assert(r.text('#assetMonthTotal').indexOf('¥15,786.75') >= 0, '合计错误：' + r.text('#assetMonthTotal'));
+  assert(r.text('#sumActual').indexOf('¥15,786.75') >= 0, '实际余额错误：' + r.text('#sumActual'));
   return '¥15,786.75';
 });
 
@@ -191,7 +196,7 @@ check('余额支持算式：=12000+3500 离开输入框后折算成 15500', () =
   assert(inp.value === '15500', '输入框未回写：' + inp.value);
   const st = r.savedState();
   assert(st.accountMonths[curYm]['acc-savings'] === '15500', '未存储折算值：' + st.accountMonths[curYm]['acc-savings']);
-  assert(r.html('#assetTotal').indexOf('¥15,500.00') >= 0, '合计未更新');
+  assert(r.text('#assetMonthTotal').indexOf('¥15,500.00') >= 0, '合计未更新');
   return '15500';
 });
 
@@ -199,12 +204,12 @@ check('按月隔离：切到上个月是空的，切回来数据还在', () => {
   const r = runCase();
   r.inputAccount(0, 'amount', '12000');
   r.prevMonth();
-  assert(r.html('#assetTotal').indexOf('¥0.00') >= 0, '上月合计不是空的：' + r.html('#assetTotal'));
-  assert(r.el('#assetLabel').textContent.indexOf(prevYm.split('-')[0]) >= 0, '标签年份不对：' + r.el('#assetLabel').textContent);
+  assert(r.text('#assetMonthTotal').indexOf('¥0.00') >= 0, '上月合计不是空的：' + r.text('#assetMonthTotal'));
+  assert(r.text('#assetMonthLabel').indexOf(prevYm.split('-')[0]) >= 0, '标签年份不对：' + r.text('#assetMonthLabel'));
   const tablePrev = r.html('#assetTableWrap');
   assert(tablePrev.indexOf('data-field="amount" value=""') >= 0, '上月余额输入框不是空的');
   r.nextMonth();
-  assert(r.html('#assetTotal').indexOf('¥12,000.00') >= 0, '切回本月数据丢了：' + r.html('#assetTotal'));
+  assert(r.text('#assetMonthTotal').indexOf('¥12,000.00') >= 0, '切回本月数据丢了：' + r.text('#assetMonthTotal'));
   const st = r.savedState();
   assert(!st.accountMonths[prevYm], '上个月不该有数据：' + JSON.stringify(st.accountMonths));
   return '隔离正常';
@@ -239,7 +244,7 @@ check('沿用上月：把上月余额补到本月没填的账户', () => {
   r.inputAccount(1, 'amount', '3500');
   r.nextMonth();
   r.carryPrev();
-  assert(r.html('#assetTotal').indexOf('¥13,500.00') >= 0, '合计不对：' + r.html('#assetTotal'));
+  assert(r.text('#assetMonthTotal').indexOf('¥13,500.00') >= 0, '合计不对：' + r.text('#assetMonthTotal'));
   const st = r.savedState();
   assert(st.accountMonths[curYm]['acc-savings'] === '10000', '理财账户没带过来');
   assert(st.accountMonths[curYm]['acc-bank'] === '3500', '银行卡没带过来');
@@ -265,35 +270,45 @@ check('老数据（余额挂在账户上）加载时迁到当月，且不再保�
       accounts: [{ id: 'acc-old', name: '旧卡', amount: '888' }]
     }
   });
-  assert(r.html('#assetTotal').indexOf('¥888.00') >= 0, '合计没带上旧余额：' + r.html('#assetTotal'));
+  assert(r.text('#assetMonthTotal').indexOf('¥888.00') >= 0, '合计没带上旧余额：' + r.text('#assetMonthTotal'));
   assert(r.html('#assetTableWrap').indexOf('旧卡') >= 0, '账户名丢了');
+  assert(r.text('#sumActual').indexOf('¥888.00') >= 0, '实际余额没跟着迁移：' + r.text('#sumActual'));
   return '迁移 ¥888.00';
 });
 
-check('隐私模式下合计与较上月都是眼睛图标', () => {
+check('隐私模式下合计、较上月、实际余额都是眼睛图标', () => {
   const r = runCase({ privacy: true });
   r.prevMonth();
   r.inputAccount(0, 'amount', '9999');
   r.nextMonth();
   r.inputAccount(0, 'amount', '9999');
-  const total = r.html('#assetTotal');
+  r.prevMonth(); r.nextMonth();
+  const total = r.text('#assetMonthTotal');
   assert(total.indexOf(EYE) >= 0, '合计没打码：' + total);
   assert(total.indexOf('¥') < 0, '合计仍显示金额');
-  const table = r.html('#assetTableWrap');
-  assert(table.indexOf(EYE) >= 0, '较上月没打码');
-  assert(table.indexOf('¥') < 0, '表格仍显示金额');
+  const hint = r.html('#assetDeltaHint');
+  assert(hint.indexOf(EYE) >= 0, '较上月没打码');
+  assert(hint.indexOf('¥') < 0, '较上月仍显示金额');
+  assert(r.text('#sumActual') === EYE, '实际余额没打码：' + r.text('#sumActual'));
   return 'masked';
 });
 
-check('合计写入实际余额：#btnApplyActual → months[当月].actualBalance', () => {
+check('实际余额由账户合计自动得出（不再有手填输入框），计划余额默认基于上月实际', () => {
   const r = runCase();
-  r.inputAccount(0, 'amount', '12000');
-  r.inputAccount(1, 'amount', '3500');
-  r.applyActual();
-  const st = r.savedState();
-  assert(st.months[curYm], '当月记录没创建：' + JSON.stringify(Object.keys(st.months)));
-  assert(st.months[curYm].actualBalance === '15500', '实际余额=' + st.months[curYm].actualBalance);
-  return '15500';
+  assert(html.indexOf('id="actualBalance"') < 0, '页面里仍存在手填的实际余额输入框');
+  const parseAmount = (s) => Number(String(s).replace(/[^\d.-]/g, ''));
+  const inc = parseAmount(r.text('#sumIncome'));
+  const exp = parseAmount(r.text('#sumExpense'));
+  r.prevMonth();
+  r.inputAccount(0, 'amount', '10000');
+  r.nextMonth();
+  assert(r.text('#sumActual').indexOf('¥0.00') >= 0, '本月实际余额应为 ¥0.00：' + r.text('#sumActual'));
+  // 计划余额默认 = 上月实际余额 + 本月结余
+  const expected = 10000 + inc - exp;
+  const expectText = expected.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const ph = r.el('#planBalance').placeholder;
+  assert(ph.indexOf(expectText) >= 0, '计划余额默认值不对，期望含 ' + expectText + '，实际 ' + ph);
+  return 'plan placeholder=' + ph;
 });
 
 check('点击大项占比某一行 → 明细弹窗打开，含月份/小项/金额/备注', () => {

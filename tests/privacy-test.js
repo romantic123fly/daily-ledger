@@ -163,7 +163,7 @@ check('刷新后保持隐藏状态', () => {
 check('页面元素齐全 + 余额输入框用眼睛遮罩', () => {
   const r = runCase(undefined);
   assert(r.btn, 'missing #btnPrivacy');
-  assert(html.indexOf('id="actualBalance"') >= 0, 'missing #actualBalance');
+  assert(html.indexOf('id="sumActual"') >= 0, 'missing #sumActual');
   assert(html.indexOf('id="planBalance"') >= 0, 'missing #planBalance');
   assert(html.indexOf('class="bal-field"') >= 0, 'missing .bal-field wrapper');
   assert(html.indexOf('.bal-field::after') >= 0, 'missing .bal-field::after mask');

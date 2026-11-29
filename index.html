@@ -224,7 +224,10 @@
   .bd-name .bd-go { color: var(--muted); font-size: 12px; opacity: 0; transition: opacity .15s; }
   .bd-row:hover .bd-go { opacity: 1; }
 
-  /* 资产账户 */
+  /* 资产账户（内嵌在月度记录页） */
+  .asset-card { margin-top: 18px; }
+  .asset-card .module-head { margin-bottom: 6px; }
+  .asset-card .asset-hint { margin-bottom: 12px; }
   .asset-total { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(135deg, #ecfdf5, #f0f9ff); }
   .asset-total .at-label { font-size: 13px; color: var(--muted); font-weight: 600; }
   .asset-total .at-value { font-size: 26px; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; }
@@ -232,7 +235,6 @@
   .asset-total .at-sub .up { color: var(--income); font-weight: 700; }
   .asset-total .at-sub .down { color: var(--expense); font-weight: 700; }
   .asset-total .at-sub .flat { color: var(--muted); }
-  .asset-toolbar { margin-bottom: 14px; }
   #assetTableWrap { overflow-x: auto; }
   .asset-table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .asset-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); background: #f9fafb; padding: 9px 10px; border-bottom: 1px solid var(--border); }
@@ -510,7 +512,6 @@
         <button data-tab="records" class="active">月度记录</button>
         <button data-tab="categories">分类管理</button>
         <button data-tab="year">年度汇总</button>
-        <button data-tab="assets">资产账户</button>
         <button data-tab="compare">年度对比</button>
       </nav>
       <div class="sync-status" id="syncStatus" title="点击配置同步 Token">本地</div>
@@ -584,9 +585,8 @@
       </div>
       <div class="balance-item">
         <div class="label">实际余额</div>
-        <div class="bal-field">
-          <input type="number" id="actualBalance" step="0.01" placeholder="0.00">
-        </div>
+        <div class="dev-value" id="sumActual">¥0.00</div>
+        <div class="hint">= 下方资产账户各账户合计</div>
       </div>
       <div class="balance-item">
         <div class="label">余额偏差</div>
@@ -649,6 +649,24 @@
         <div class="add-row"><button data-add="income">+ 添加一行</button></div>
       </div>
     </div>
+
+    <!-- 资产账户：本月各账户余额，合计即本月「实际余额」 -->
+    <div class="card asset-card">
+      <div class="module-head">
+        <div class="m-title"><span class="badge">💰</span>资产账户</div>
+        <div class="m-total" id="assetMonthTotal">¥0.00</div>
+      </div>
+      <p class="asset-hint">
+        记下 <strong id="assetMonthLabel">本月</strong> 每个账户的余额（理财账户、银行卡、微信、支付宝……），合计就是本月的「实际余额」。
+        账户名称和备注对所有月份通用，余额按月保存；支持算式，比如 <code>=12000+3500</code>。
+      </p>
+      <div id="assetTableWrap"></div>
+      <div class="asset-actions">
+        <button class="btn btn-ghost btn-sm" id="btnAddAccount">＋ 添加账户</button>
+        <button class="btn btn-ghost btn-sm" id="btnCarryPrev" title="把上个月的余额带过来（只补本月还没填的账户）">沿用上月</button>
+        <span class="asset-hint" id="assetDeltaHint"></span>
+      </div>
+    </div>
   </section>
 
   <!-- 分类管理 -->
@@ -706,31 +724,6 @@
         <span><span class="sw" style="background:#dc2626"></span>支出</span>
       </div>
       <div class="compare-chart" id="compareChart"></div>
-    </div>
-  </section>
-
-  <!-- 资产账户（每月各账户余额） -->
-  <section id="tab-assets" style="display:none">
-    <div class="card">
-      <h2><span class="dot" style="background:#10b981"></span>资产账户</h2>
-      <p style="color:var(--muted);font-size:13px;margin-bottom:16px">按月记每个账户的余额（理财账户、银行卡、微信、支付宝……），合计就是当月的「实际余额」。翻月份看历史，三个月后就能看出钱在哪个账户里涨了、哪个在缩。</p>
-      <div class="toolbar asset-toolbar">
-        <div class="month-nav">
-          <button id="assetPrev" title="上个月" aria-label="上个月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <span class="month-label" id="assetLabel"></span>
-          <button id="assetNext" title="下个月" aria-label="下个月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-          <button class="today-btn" id="assetToday" title="回到当前月份">本月</button>
-        </div>
-        <div class="spacer"></div>
-        <button class="btn btn-ghost btn-sm" id="btnCarryPrev" title="把上个月的余额带过来（只补本月还没填的账户）">沿用上月</button>
-        <button class="btn btn-ghost btn-sm" id="btnApplyActual" title="把这个合计写进月度记录的「实际余额」">合计写入实际余额</button>
-      </div>
-      <div class="asset-total" id="assetTotal"></div>
-      <div id="assetTableWrap"></div>
-      <div class="asset-actions">
-        <button class="btn btn-ghost btn-sm" id="btnAddAccount">＋ 添加账户</button>
-        <span class="asset-hint">账户名称和备注对所有月份通用；余额按月记，支持算式，比如 <code>=12000+3500</code>。</span>
-      </div>
     </div>
   </section>
 </div>
@@ -1341,9 +1334,6 @@
   // 当前视图
   let viewYear = new Date().getFullYear();
   let viewMonth = new Date().getMonth() + 1;
-  // 资产账户页单独记一个「正在看的月份」
-  let assetYear = new Date().getFullYear();
-  let assetMonth = new Date().getMonth() + 1;
 
   // 获取某月数据（opts.create === false 时只在内存里给一份空白视图，不落地、不建空月份）
   function getMonth(y, m, opts) {
@@ -1498,8 +1488,9 @@
     $('#sumExpenseCount').textContent = expCount + ' 条';
     $('#incomeModuleTotal').textContent = pm(t.inc);
     $('#expenseModuleTotal').textContent = pm(t.exp);
-    // 实际余额（手动）；计划余额默认自动计算、可自定义覆盖
-    $('#actualBalance').value = md ? (md.actualBalance ?? '') : '';
+    // 实际余额 = 本月资产账户各账户合计（由下方资产账户自动汇总）
+    const actualEl = $('#sumActual');
+    if (actualEl) actualEl.textContent = pm(actualOfMonth(ymKey(viewYear, viewMonth)));
     syncPlanDisplay();
   }
 
@@ -1509,8 +1500,7 @@
 
   function computeDefaultPlan() {
     const t = monthTotals(viewYear, viewMonth);
-    const prev = state.months[prevMonthKey(viewYear, viewMonth)];
-    const prevActual = num(prev && prev.actualBalance);
+    const prevActual = actualOfMonth(prevMonthKey(viewYear, viewMonth));
     return prevActual + (t.inc - t.exp);
   }
 
@@ -1526,7 +1516,7 @@
 
   function updateDeviation() {
     const plan = currentPlan();
-    const actual = num($('#actualBalance').value);
+    const actual = actualOfMonth(ymKey(viewYear, viewMonth));
     const dev = actual - plan;
     const el = $('#sumDeviation');
     const sign = dev > 0 ? '+' : dev < 0 ? '−' : '';
@@ -1549,6 +1539,7 @@
     $('#monthLabel').textContent = viewYear + ' 年 ' + viewMonth + ' 月';
     renderModules();
     renderSummary();
+    renderAssets();
   }
 
   // ---------- 年度汇总 ----------
@@ -1730,7 +1721,7 @@
   }
 
   // ---------- 资产账户（按月的各账户余额） ----------
-  function assetKey() { return ymKey(assetYear, assetMonth); }
+  function assetKey() { return ymKey(viewYear, viewMonth); }
   function prevAssetKey(ym) {
     const parts = String(ym).split('-');
     const y = Number(parts[0]), m = Number(parts[1]);
@@ -1745,7 +1736,13 @@
   function monthAssetTotal(ym) {
     return (state.accounts || []).reduce((s, a) => s + accountAmount(a, ym), 0);
   }
-  function assetLabelText() { return assetYear + ' 年 ' + assetMonth + ' 月'; }
+  // 某月的「实际余额」：有账户余额快照 → 各账户合计；没有 → 回落到历史手填的 actualBalance
+  function actualOfMonth(ym) {
+    if (Object.keys(assetEntries(ym)).length > 0) return monthAssetTotal(ym);
+    const md = state.months[ym];
+    return md ? num(md.actualBalance) : 0;
+  }
+  function assetLabelText() { return viewYear + ' 年 ' + viewMonth + ' 月'; }
 
   function deltaHtml(cur, prev, hasPrev) {
     if (!hasPrev) return `<span class="flat">—</span>`;
@@ -1756,19 +1753,20 @@
   }
 
   function renderAssetTotal() {
-    const host = $('#assetTotal');
-    if (!host) return;
     const list = state.accounts || [];
     const key = assetKey();
     const prevKey = prevAssetKey(key);
     const prevHas = !!((state.accountMonths || {})[prevKey]);
     const cur = monthAssetTotal(key);
     const prev = monthAssetTotal(prevKey);
-    host.innerHTML = `<span class="at-label">${esc(assetLabelText())} 实际余额</span>
-      <span class="at-value" id="assetTotalValue">${pm(cur)}</span>
-      <span class="at-sub">共 ${list.length} 个账户 · 较上月 ${deltaHtml(cur, prev, prevHas)}</span>`;
-    const label = $('#assetLabel');
+    const totalEl = $('#assetMonthTotal');
+    if (totalEl) totalEl.textContent = pm(cur);
+    const label = $('#assetMonthLabel');
     if (label) label.textContent = assetLabelText();
+    const hint = $('#assetDeltaHint');
+    if (hint) hint.innerHTML = `共 ${list.length} 个账户 · 较上月 ${deltaHtml(cur, prev, prevHas)}`;
+    // 实际余额 = 本卡合计，合计一变，上方汇总卡和余额偏差要跟着变
+    if (typeof renderSummary === 'function') renderSummary();
   }
 
   function renderAssets() {
@@ -1864,15 +1862,6 @@
     refreshAssetDeltas();
   }
 
-  function shiftAssetMonth(delta) {
-    let y = assetYear, m = assetMonth + delta;
-    if (m < 1) { m = 12; y -= 1; }
-    if (m > 12) { m = 1; y += 1; }
-    assetYear = y;
-    assetMonth = m;
-    renderAssets();
-  }
-
   // 把上个月的余额带到本月（只补本月还没填的账户）
   function carryPrevMonth() {
     const key = assetKey();
@@ -1894,18 +1883,6 @@
     save();
     renderAssets();
     toast('已沿用上月 ' + n + ' 个账户的余额');
-  }
-
-  // 把当前月份合计写进月度记录的「实际余额」
-  function applyAssetToActual() {
-    const key = assetKey();
-    const total = monthAssetTotal(key);
-    const m = getMonth(assetYear, assetMonth, { create: true });
-    markUndo(true);
-    m.actualBalance = String(Math.round(total * 100) / 100);
-    save();
-    renderRecords();
-    toast('已写入 ' + assetLabelText() + ' 的实际余额');
   }
 
   function addAccount() {
@@ -2050,11 +2027,9 @@
     $('#tab-records').style.display = tab === 'records' ? 'block' : 'none';
     $('#tab-categories').style.display = tab === 'categories' ? 'block' : 'none';
     $('#tab-year').style.display = tab === 'year' ? 'block' : 'none';
-    $('#tab-assets').style.display = tab === 'assets' ? 'block' : 'none';
     $('#tab-compare').style.display = tab === 'compare' ? 'block' : 'none';
     if (tab === 'categories') renderCategories();
     if (tab === 'year') renderYear();
-    if (tab === 'assets') renderAssets();
     if (tab === 'compare') renderCompare();
     if (tab === 'records') renderRecords();
   }
@@ -2229,13 +2204,14 @@
   function deleteMonth() {
     const key = ymKey(viewYear, viewMonth);
     if (!state.months[key]) { toast('本月还没有数据'); return; }
-    askChoice('删除本月数据？', `${viewYear} 年 ${viewMonth} 月 的收入、支出、计划/实际余额都会被删除。\n\n删除后可用「撤销上一步」恢复；如果已开启云端同步，删除也会同步到云端。`, [
+    askChoice('删除本月数据？', `${viewYear} 年 ${viewMonth} 月 的收入、支出、计划余额和资产账户余额都会被删除。\n\n删除后可用「撤销上一步」恢复；如果已开启云端同步，删除也会同步到云端。`, [
       { label: '删除本月', value: 'ok', danger: true },
       { label: '取消', value: null }
     ]).then(choice => {
       if (choice !== 'ok') return;
       markUndo(true);
       delete state.months[key];
+      if (state.accountMonths) delete state.accountMonths[key];
       state.deletedMonths[key] = Date.now();
       save();
       renderRecords();
@@ -2360,14 +2336,7 @@
     }
     if ($('#detailClose')) $('#detailClose').addEventListener('click', closeCategoryDetail);
 
-    // 资产账户：翻月份 / 行内编辑 / 删除 / 添加 / 沿用上月 / 写入实际余额
-    if ($('#assetPrev')) $('#assetPrev').addEventListener('click', () => shiftAssetMonth(-1));
-    if ($('#assetNext')) $('#assetNext').addEventListener('click', () => shiftAssetMonth(1));
-    if ($('#assetToday')) $('#assetToday').addEventListener('click', () => {
-      const d = new Date();
-      assetYear = d.getFullYear(); assetMonth = d.getMonth() + 1;
-      renderAssets();
-    });
+    // 资产账户（内嵌在月度记录页，跟随页面月份）：行内编辑 / 删除 / 添加 / 沿用上月
     const assetWrap = $('#assetTableWrap');
     if (assetWrap) {
       assetWrap.addEventListener('input', (e) => {
@@ -2398,7 +2367,6 @@
     }
     if ($('#btnAddAccount')) $('#btnAddAccount').addEventListener('click', addAccount);
     if ($('#btnCarryPrev')) $('#btnCarryPrev').addEventListener('click', carryPrevMonth);
-    if ($('#btnApplyActual')) $('#btnApplyActual').addEventListener('click', applyAssetToActual);
 
     // 两个模块的行内编辑（事件委托，输入时不重建表格）
     [['#incomeBody', 'income'], ['#expenseBody', 'expense']].forEach(([sel, type]) => {
@@ -2436,7 +2404,7 @@
     // 添加行
     document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => addRow(b.dataset.add)));
 
-    // 计划余额：可自定义（空=自动）；实际余额输入；恢复默认
+    // 计划余额：可自定义（空=自动）；实际余额由资产账户自动汇总；恢复默认
     $('#planBalance').addEventListener('input', (e) => {
       const md = getMonth(viewYear, viewMonth, { create: true });
       markUndo();
@@ -2446,13 +2414,6 @@
       $('#planMode').textContent = manual ? '已修改' : '自动';
       $('#planMode').classList.toggle('manual', manual);
       $('#btnResetPlan').disabled = !manual;
-      updateDeviation();
-    });
-    $('#actualBalance').addEventListener('input', (e) => {
-      const md = getMonth(viewYear, viewMonth, { create: true });
-      markUndo();
-      md.actualBalance = e.target.value;
-      save();
       updateDeviation();
     });
     $('#btnResetPlan').addEventListener('click', () => {
@@ -2476,9 +2437,6 @@
     applyTheme();
     privacyOn = loadPrivacy();
     applyPrivacy();
-    // 资产账户页默认落在「本月」，与月度记录的当前月份对齐
-    assetYear = viewYear;
-    assetMonth = viewMonth;
     if (loadNeedsPersist) { saveLocal(); loadNeedsPersist = false; } // 首次打开/一次性迁移的结果立即落盘
     bindEvents();
     renderAll();
