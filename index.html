@@ -229,13 +229,22 @@
   .asset-total .at-label { font-size: 13px; color: var(--muted); font-weight: 600; }
   .asset-total .at-value { font-size: 26px; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; }
   .asset-total .at-sub { font-size: 12px; color: var(--muted); }
+  .asset-total .at-sub .up { color: var(--income); font-weight: 700; }
+  .asset-total .at-sub .down { color: var(--expense); font-weight: 700; }
+  .asset-total .at-sub .flat { color: var(--muted); }
+  .asset-toolbar { margin-bottom: 14px; }
   #assetTableWrap { overflow-x: auto; }
   .asset-table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .asset-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); background: #f9fafb; padding: 9px 10px; border-bottom: 1px solid var(--border); }
-  .asset-table th:nth-child(1) { width: 28%; }
-  .asset-table th:nth-child(2) { width: 22%; }
+  .asset-table th:nth-child(1) { width: 24%; }
+  .asset-table th:nth-child(2) { width: 20%; }
+  .asset-table th:nth-child(3) { width: 17%; }
   .asset-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   .asset-table th.num, .asset-table td.num { text-align: right; }
+  .asset-table th.delta, .asset-table td.delta { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .asset-table td.delta.up { color: var(--income); }
+  .asset-table td.delta.down { color: var(--expense); }
+  .asset-table td.delta.flat { color: var(--muted); font-weight: 400; }
   .asset-table th.op, .asset-table td.op { width: 44px; text-align: center; }
   .asset-table td.num input { text-align: right; font-variant-numeric: tabular-nums; }
   .asset-table .asset-empty { padding: 18px 10px; color: var(--muted); font-size: 13px; text-align: center; }
@@ -432,9 +441,12 @@
     .nav-tabs button { padding: 7px 8px; font-size: 12px; }
     .asset-total .at-value { font-size: 22px; }
     .asset-table { font-size: 13px; }
-    .asset-table th:nth-child(1) { width: 32%; }
-    .asset-table th:nth-child(3) { width: 26%; }
+    .asset-table th:nth-child(1) { width: 30%; }
+    .asset-table th:nth-child(2) { width: 24%; }
+    .asset-table th:nth-child(3) { width: 20%; }
     .asset-table th, .asset-table td { padding: 6px; }
+    .asset-table td.delta { font-size: 12px; }
+    .asset-toolbar { gap: 8px; }
     .detail-table { min-width: 460px; }
     .modal.detail-modal { padding: 16px; }
   }
@@ -697,16 +709,27 @@
     </div>
   </section>
 
-  <!-- 资产账户（当前实际余额） -->
+  <!-- 资产账户（每月各账户余额） -->
   <section id="tab-assets" style="display:none">
     <div class="card">
       <h2><span class="dot" style="background:#10b981"></span>资产账户</h2>
-      <p style="color:var(--muted);font-size:13px;margin-bottom:16px">把当前余额拆成几个账户分别记（理财账户、银行卡、微信、支付宝……），下面的合计就是「当前实际余额」。改完自动保存。</p>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:16px">按月记每个账户的余额（理财账户、银行卡、微信、支付宝……），合计就是当月的「实际余额」。翻月份看历史，三个月后就能看出钱在哪个账户里涨了、哪个在缩。</p>
+      <div class="toolbar asset-toolbar">
+        <div class="month-nav">
+          <button id="assetPrev" title="上个月" aria-label="上个月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <span class="month-label" id="assetLabel"></span>
+          <button id="assetNext" title="下个月" aria-label="下个月"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button class="today-btn" id="assetToday" title="回到当前月份">本月</button>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost btn-sm" id="btnCarryPrev" title="把上个月的余额带过来（只补本月还没填的账户）">沿用上月</button>
+        <button class="btn btn-ghost btn-sm" id="btnApplyActual" title="把这个合计写进月度记录的「实际余额」">合计写入实际余额</button>
+      </div>
       <div class="asset-total" id="assetTotal"></div>
       <div id="assetTableWrap"></div>
       <div class="asset-actions">
         <button class="btn btn-ghost btn-sm" id="btnAddAccount">＋ 添加账户</button>
-        <span class="asset-hint">账户名称和余额都可以直接改；余额支持算式，比如 <code>=12000+3500</code>。</span>
+        <span class="asset-hint">账户名称和备注对所有月份通用；余额按月记，支持算式，比如 <code>=12000+3500</code>。</span>
       </div>
     </div>
   </section>
@@ -756,11 +779,11 @@
     income: ['工资', '奖金', '理财', '兼职', '其他收入'],
     expense: ['餐饮', '交通', '购物', '居住', '娱乐', '医疗', '教育', '其他支出']
   };
-  // 资产账户占位（老数据没有账户列表时自动补这一组，金额留空由用户填）
+  // 资产账户占位（老数据没有账户列表时自动补这一组，余额按月填）
   const DEFAULT_ACCOUNTS = [
-    { id: 'acc-savings', name: '理财账户', amount: '', note: '' },
-    { id: 'acc-bank', name: '银行卡', amount: '', note: '' },
-    { id: 'acc-wechat', name: '微信', amount: '', note: '' }
+    { id: 'acc-savings', name: '理财账户', note: '' },
+    { id: 'acc-bank', name: '银行卡', note: '' },
+    { id: 'acc-wechat', name: '微信', note: '' }
   ];
   const DEVICE_KEY = 'ledger_device_id';
   const DEVICE_ID = (function () {
@@ -879,9 +902,23 @@
     obj.months = (obj.months && typeof obj.months === 'object') ? obj.months : {};
     obj.deletedMonths = (obj.deletedMonths && typeof obj.deletedMonths === 'object') ? obj.deletedMonths : {};
     if (!Array.isArray(obj.accounts)) {
-      // 老数据没有账户列表：给一组常见账户占位（金额留空，填了就有合计）
+      // 老数据没有账户列表：给一组常见账户占位（余额按月填）
       obj.accounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
     }
+    if (!obj.accountMonths || typeof obj.accountMonths !== 'object') obj.accountMonths = {};
+    // 老版本把余额直接挂在账户上（不分月）→ 一次性迁到「今天」这个月
+    const legacyYm = ymKey(new Date().getFullYear(), new Date().getMonth() + 1);
+    obj.accounts.forEach(a => {
+      if (!a || typeof a !== 'object') return;
+      const legacy = a.amount;
+      if (legacy !== undefined && String(legacy).trim() !== '') {
+        if (!obj.accountMonths[legacyYm]) obj.accountMonths[legacyYm] = {};
+        if (obj.accountMonths[legacyYm][a.id] === undefined || obj.accountMonths[legacyYm][a.id] === '') {
+          obj.accountMonths[legacyYm][a.id] = String(legacy);
+        }
+      }
+      delete a.amount;
+    });
     obj.updatedAt = typeof obj.updatedAt === 'number' ? obj.updatedAt : 0;
     obj.deviceId = obj.deviceId || DEVICE_ID;
     obj.seedApplied = true;
@@ -1049,15 +1086,14 @@
       }
     }
   }
-  // 账户列表是否被用户真正填过（有余额/备注，或改过名字），决定合并时听谁的
+  // 账户列表是否被用户真正改过（改了名字或备注），决定合并时听谁的
   function accountsHaveData(list) {
     return (Array.isArray(list) ? list : []).some(a => a && (
-      String(a.amount == null ? '' : a.amount).trim() !== '' ||
       String(a.note == null ? '' : a.note).trim() !== '' ||
       (a.name && DEFAULT_ACCOUNTS.every(d => d.name !== a.name))
     ));
   }
-  // 本地没填过就优先用远端，避免「占位账户」把云端真实余额覆盖掉
+  // 本地没改过就优先用远端，避免「占位账户」把云端改过的账户冲掉
   function preferredAccounts(localList, remoteList) {
     const local = Array.isArray(localList) ? localList : [];
     const remote = Array.isArray(remoteList) ? remoteList : [];
@@ -1065,8 +1101,24 @@
     if (accountsHaveData(remote)) return JSON.parse(JSON.stringify(remote));
     return local.length ? local : JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
   }
+  // 按月余额合并：月份取并集；同一账户同一月份，本地有值用本地，否则用远端
+  function mergeAccountMonths(localMap, remoteMap) {
+    const L = (localMap && typeof localMap === 'object') ? localMap : {};
+    const R = (remoteMap && typeof remoteMap === 'object') ? remoteMap : {};
+    const out = {};
+    Object.keys(R).forEach(k => { out[k] = Object.assign({}, R[k] || {}); });
+    Object.keys(L).forEach(k => {
+      const l = L[k] || {};
+      out[k] = Object.assign(out[k] || {}, {});
+      Object.keys(l).forEach(id => {
+        const lv = l[id];
+        if (lv !== undefined && String(lv).trim() !== '') out[k][id] = lv;
+      });
+    });
+    return out;
+  }
 
-  // 合并策略：月份取并集，同一月份以本地为准；分类取并集
+  // 合并策略：月份取并集，同一月份以本地为准；分类取并集；账户按月并集
   function mergeStates(remote, local) {
     const out = JSON.parse(JSON.stringify(local));
     const rMonths = (remote && remote.months) || {};
@@ -1077,6 +1129,7 @@
     if (rCats.income) out.categories.income = unionCats(out.categories.income, rCats.income);
     if (rCats.expense) out.categories.expense = unionCats(out.categories.expense, rCats.expense);
     out.accounts = preferredAccounts(out.accounts, remote && remote.accounts);
+    out.accountMonths = mergeAccountMonths(out.accountMonths, remote && remote.accountMonths);
     out.updatedAt = Math.max(out.updatedAt || 0, (remote && remote.updatedAt) || 0, Date.now());
     return out;
   }
@@ -1092,8 +1145,9 @@
         const localHasData = Object.keys(state.months || {}).length > 0;
         if (localHasData && localUpdated > remoteUpdated && remoteUpdated > 0) {
           // 本地有比云端更新的离线修改 → 保留本地上传，别让云端覆盖掉
-          // 但账户列表本地若是空的占位，就借用云端的真实余额，避免把云端账户冲掉
+          // 但账户列表本地若是没改过的占位，就借用云端的真实账户，避免把云端账户冲掉
           state.accounts = preferredAccounts(state.accounts, rc.accounts);
+          state.accountMonths = mergeAccountMonths(state.accountMonths, rc.accountMonths);
           ghSha = remote.sha;
           ghSyncReady = true;
           ghSha = await ghPutFile(state, ghSha);
@@ -1287,6 +1341,9 @@
   // 当前视图
   let viewYear = new Date().getFullYear();
   let viewMonth = new Date().getMonth() + 1;
+  // 资产账户页单独记一个「正在看的月份」
+  let assetYear = new Date().getFullYear();
+  let assetMonth = new Date().getMonth() + 1;
 
   // 获取某月数据（opts.create === false 时只在内存里给一份空白视图，不落地、不建空月份）
   function getMonth(y, m, opts) {
@@ -1672,18 +1729,46 @@
     if (mask) mask.classList.remove('show');
   }
 
-  // ---------- 资产账户（当前实际余额） ----------
-  function accountTotal() {
-    return (state.accounts || []).reduce((s, a) => s + num(a.amount), 0);
+  // ---------- 资产账户（按月的各账户余额） ----------
+  function assetKey() { return ymKey(assetYear, assetMonth); }
+  function prevAssetKey(ym) {
+    const parts = String(ym).split('-');
+    const y = Number(parts[0]), m = Number(parts[1]);
+    return m === 1 ? ymKey(y - 1, 12) : ymKey(y, m - 1);
+  }
+  function assetEntries(ym) {
+    const all = state.accountMonths || {};
+    const e = all[ym];
+    return (e && typeof e === 'object') ? e : {};
+  }
+  function accountAmount(acc, ym) { return num(assetEntries(ym)[acc.id]); }
+  function monthAssetTotal(ym) {
+    return (state.accounts || []).reduce((s, a) => s + accountAmount(a, ym), 0);
+  }
+  function assetLabelText() { return assetYear + ' 年 ' + assetMonth + ' 月'; }
+
+  function deltaHtml(cur, prev, hasPrev) {
+    if (!hasPrev) return `<span class="flat">—</span>`;
+    const d = Math.round((cur - prev) * 100) / 100;
+    if (d > 0) return `<span class="up">+${pm(d)}</span>`;
+    if (d < 0) return `<span class="down">-${pm(-d)}</span>`;
+    return `<span class="flat">${pm(0)}</span>`;
   }
 
   function renderAssetTotal() {
     const host = $('#assetTotal');
     if (!host) return;
     const list = state.accounts || [];
-    host.innerHTML = `<span class="at-label">当前实际余额</span>
-      <span class="at-value" id="assetTotalValue">${pm(accountTotal())}</span>
-      <span class="at-sub">共 ${list.length} 个账户</span>`;
+    const key = assetKey();
+    const prevKey = prevAssetKey(key);
+    const prevHas = !!((state.accountMonths || {})[prevKey]);
+    const cur = monthAssetTotal(key);
+    const prev = monthAssetTotal(prevKey);
+    host.innerHTML = `<span class="at-label">${esc(assetLabelText())} 实际余额</span>
+      <span class="at-value" id="assetTotalValue">${pm(cur)}</span>
+      <span class="at-sub">共 ${list.length} 个账户 · 较上月 ${deltaHtml(cur, prev, prevHas)}</span>`;
+    const label = $('#assetLabel');
+    if (label) label.textContent = assetLabelText();
   }
 
   function renderAssets() {
@@ -1695,24 +1780,70 @@
       host.innerHTML = `<div class="asset-empty">还没有账户，点下面的「添加账户」加一个。</div>`;
       return;
     }
-    host.innerHTML = `<table class="asset-table">
-      <thead><tr><th>账户</th><th class="num">余额</th><th>备注</th><th class="op"></th></tr></thead>
-      <tbody>${list.map((a, i) => `
-        <tr data-idx="${i}">
+    const key = assetKey();
+    const prevKey = prevAssetKey(key);
+    const prevHas = !!((state.accountMonths || {})[prevKey]);
+    const rows = list.map((a, i) => {
+      const cur = accountAmount(a, key);
+      const prev = accountAmount(a, prevKey);
+      const hasThis = Object.prototype.hasOwnProperty.call(assetEntries(key), a.id);
+      return `
+        <tr data-idx="${i}" data-id="${esc(a.id)}">
           <td><input data-field="name" value="${esc(a.name)}" placeholder="如：理财账户" aria-label="账户名称"></td>
-          <td class="num"><div class="bal-field"><input data-field="amount" value="${esc(a.amount)}" placeholder="0.00" inputmode="decimal" aria-label="账户余额"></div></td>
+          <td class="num"><div class="bal-field"><input data-field="amount" value="${hasThis ? esc(assetEntries(key)[a.id]) : ''}" placeholder="0.00" inputmode="decimal" aria-label="${esc(a.name || '账户')}本月余额"></div></td>
+          <td class="delta ${!prevHas ? 'flat' : (cur > prev ? 'up' : cur < prev ? 'down' : 'flat')}">${deltaHtml(cur, prev, prevHas)}</td>
           <td><input data-field="note" value="${esc(a.note)}" placeholder="可选" aria-label="备注"></td>
-          <td class="op"><button class="icon-btn" data-del="${i}" title="删除这个账户" aria-label="删除账户">✕</button></td>
-        </tr>`).join('')}</tbody></table>`;
+          <td class="op"><button class="icon-btn" data-del="${i}" title="删除这个账户（含各月份数据）" aria-label="删除账户">✕</button></td>
+        </tr>`;
+    }).join('');
+    host.innerHTML = `<table class="asset-table">
+      <thead><tr><th>账户</th><th class="num">${esc(assetLabelText())}余额</th><th class="delta">较上月</th><th>备注</th><th class="op"></th></tr></thead>
+      <tbody>${rows}</tbody></table>`;
   }
 
+  // 账户定义（名称/备注）对所有月份通用
   function updateAccountField(idx, field, value) {
     const acc = (state.accounts || [])[idx];
     if (!acc) return;
     markUndo();
     acc[field] = value;
     save();
+  }
+
+  // 本月余额：写进 state.accountMonths[当前月][账户id]
+  function updateAccountAmount(accId, value) {
+    const key = assetKey();
+    if (!state.accountMonths) state.accountMonths = {};
+    if (!state.accountMonths[key]) state.accountMonths[key] = {};
+    markUndo();
+    if (String(value).trim() === '') delete state.accountMonths[key][accId];
+    else state.accountMonths[key][accId] = String(value);
+    if (Object.keys(state.accountMonths[key]).length === 0) delete state.accountMonths[key];
+    save();
     renderAssetTotal();
+    refreshAssetDeltas();
+  }
+
+  // 输入时只刷新合计和「较上月」列，不重建表格（不丢焦点）
+  function refreshAssetDeltas() {
+    const host = $('#assetTableWrap');
+    if (!host || !host.querySelectorAll) return;
+    const key = assetKey();
+    const prevKey = prevAssetKey(key);
+    const prevHas = !!((state.accountMonths || {})[prevKey]);
+    const list = state.accounts || [];
+    const trs = host.querySelectorAll('tr[data-idx]');
+    Array.prototype.forEach.call(trs, (tr) => {
+      const idx = Number(tr.dataset.idx);
+      const acc = list[idx];
+      if (!acc) return;
+      const cell = tr.querySelector ? tr.querySelector('.delta') : null;
+      if (!cell) return;
+      const cur = accountAmount(acc, key);
+      const prev = accountAmount(acc, prevKey);
+      cell.className = 'delta ' + (!prevHas ? 'flat' : (cur > prev ? 'up' : cur < prev ? 'down' : 'flat'));
+      cell.innerHTML = deltaHtml(cur, prev, prevHas);
+    });
   }
 
   // 余额输入框里的算式（=12000+3500）离开时折算成数字
@@ -1724,16 +1855,63 @@
     const acc = (state.accounts || [])[idx];
     if (!acc) return;
     markUndo();
-    acc.amount = String(n);
+    const key = assetKey();
+    if (!state.accountMonths[key]) state.accountMonths[key] = {};
+    state.accountMonths[key][acc.id] = String(n);
     inp.value = String(n);
     save();
     renderAssetTotal();
+    refreshAssetDeltas();
+  }
+
+  function shiftAssetMonth(delta) {
+    let y = assetYear, m = assetMonth + delta;
+    if (m < 1) { m = 12; y -= 1; }
+    if (m > 12) { m = 1; y += 1; }
+    assetYear = y;
+    assetMonth = m;
+    renderAssets();
+  }
+
+  // 把上个月的余额带到本月（只补本月还没填的账户）
+  function carryPrevMonth() {
+    const key = assetKey();
+    const prevKey = prevAssetKey(key);
+    const prev = assetEntries(prevKey);
+    const ids = Object.keys(prev);
+    if (ids.length === 0) { toast('上个月没有可沿用的数据'); return; }
+    if (!state.accountMonths[key]) state.accountMonths[key] = {};
+    let n = 0;
+    ids.forEach(id => {
+      const cur = state.accountMonths[key][id];
+      if (cur === undefined || String(cur).trim() === '') {
+        state.accountMonths[key][id] = prev[id];
+        n += 1;
+      }
+    });
+    if (n === 0) { toast('本月已经填过，无需沿用'); return; }
+    markUndo(true);
+    save();
+    renderAssets();
+    toast('已沿用上月 ' + n + ' 个账户的余额');
+  }
+
+  // 把当前月份合计写进月度记录的「实际余额」
+  function applyAssetToActual() {
+    const key = assetKey();
+    const total = monthAssetTotal(key);
+    const m = getMonth(assetYear, assetMonth, { create: true });
+    markUndo(true);
+    m.actualBalance = String(Math.round(total * 100) / 100);
+    save();
+    renderRecords();
+    toast('已写入 ' + assetLabelText() + ' 的实际余额');
   }
 
   function addAccount() {
     if (!Array.isArray(state.accounts)) state.accounts = [];
     const id = 'acc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-    state.accounts.push({ id, name: '', amount: '', note: '' });
+    state.accounts.push({ id, name: '', note: '' });
     markUndo(true);
     save();
     renderAssets();
@@ -1745,12 +1923,17 @@
   function deleteAccount(idx) {
     const acc = (state.accounts || [])[idx];
     if (!acc) return;
-    askChoice('删除账户', `确定删除「${acc.name || '未命名账户'}」吗？\n只删这个账户，不影响收支记录。`, [
+    askChoice('删除账户', `确定删除「${acc.name || '未命名账户'}」吗？\n会同时删掉它各个月份的余额，不影响收支记录。`, [
       { label: '删除', value: true, danger: true },
       { label: '取消', value: null }
     ]).then(ok => {
       if (!ok) return;
       state.accounts.splice(idx, 1);
+      const all = state.accountMonths || {};
+      Object.keys(all).forEach(k => {
+        if (all[k] && typeof all[k] === 'object') delete all[k][acc.id];
+        if (all[k] && Object.keys(all[k]).length === 0) delete all[k];
+      });
       markUndo(true);
       save();
       renderAssets();
@@ -2177,30 +2360,45 @@
     }
     if ($('#detailClose')) $('#detailClose').addEventListener('click', closeCategoryDetail);
 
-    // 资产账户：行内编辑 / 删除 / 添加
+    // 资产账户：翻月份 / 行内编辑 / 删除 / 添加 / 沿用上月 / 写入实际余额
+    if ($('#assetPrev')) $('#assetPrev').addEventListener('click', () => shiftAssetMonth(-1));
+    if ($('#assetNext')) $('#assetNext').addEventListener('click', () => shiftAssetMonth(1));
+    if ($('#assetToday')) $('#assetToday').addEventListener('click', () => {
+      const d = new Date();
+      assetYear = d.getFullYear(); assetMonth = d.getMonth() + 1;
+      renderAssets();
+    });
     const assetWrap = $('#assetTableWrap');
     if (assetWrap) {
       assetWrap.addEventListener('input', (e) => {
         const inp = e.target;
         if (!inp.dataset || !inp.dataset.field) return;
-        const tr = inp.closest('tr');
+        const tr = inp.closest ? inp.closest('tr') : null;
         if (!tr) return;
-        updateAccountField(Number(tr.dataset.idx), inp.dataset.field, inp.value);
+        const idx = Number(tr.dataset.idx);
+        if (inp.dataset.field === 'amount') {
+          const acc = (state.accounts || [])[idx];
+          if (acc) updateAccountAmount(acc.id, inp.value);
+        } else {
+          updateAccountField(idx, inp.dataset.field, inp.value);
+        }
       });
       assetWrap.addEventListener('focusout', (e) => {
         const inp = e.target;
         if (!inp.dataset || inp.dataset.field !== 'amount') return;
-        const tr = inp.closest('tr');
+        const tr = inp.closest ? inp.closest('tr') : null;
         if (!tr) return;
         commitAccountAmount(Number(tr.dataset.idx), inp);
       });
       assetWrap.addEventListener('click', (e) => {
-        const del = e.target.closest('[data-del]');
+        const del = e.target.closest ? e.target.closest('[data-del]') : null;
         if (!del) return;
         deleteAccount(Number(del.dataset.del));
       });
     }
     if ($('#btnAddAccount')) $('#btnAddAccount').addEventListener('click', addAccount);
+    if ($('#btnCarryPrev')) $('#btnCarryPrev').addEventListener('click', carryPrevMonth);
+    if ($('#btnApplyActual')) $('#btnApplyActual').addEventListener('click', applyAssetToActual);
 
     // 两个模块的行内编辑（事件委托，输入时不重建表格）
     [['#incomeBody', 'income'], ['#expenseBody', 'expense']].forEach(([sel, type]) => {
@@ -2278,6 +2476,9 @@
     applyTheme();
     privacyOn = loadPrivacy();
     applyPrivacy();
+    // 资产账户页默认落在「本月」，与月度记录的当前月份对齐
+    assetYear = viewYear;
+    assetMonth = viewMonth;
     if (loadNeedsPersist) { saveLocal(); loadNeedsPersist = false; } // 首次打开/一次性迁移的结果立即落盘
     bindEvents();
     renderAll();
