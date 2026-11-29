@@ -15,3 +15,8 @@ verify_seed.js
 inspect_report.txt
 inspect_xlsx.py
 inspect_out.txt
+# 临时调试/凭据文件（不要提交）
+_ssh/
+_auth_b64.txt
+_proxy_port.txt
+_*.js
